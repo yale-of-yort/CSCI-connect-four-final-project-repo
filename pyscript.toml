@@ -1,0 +1,3 @@
+# Files PyScript copies into the browser so ui.py can import them.
+[files]
+"./connect_four.py" = ""

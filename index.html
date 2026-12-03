@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect Four: Tilt</title>
+
+  <!-- PyScript lets the browser run Python. This loads it from the internet. -->
+  <link rel="stylesheet" href="https://pyscript.net/releases/2024.9.2/core.css">
+  <script type="module" src="https://pyscript.net/releases/2024.9.2/core.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Connect Four <span class="accent">Tilt</span></h1>
+      <p id="status" class="status">Loading Python&hellip;</p>
+    </header>
+
+    <div id="board-wrap" class="board-wrap">
+      <div id="preview" class="preview"></div>
+      <div id="board" class="board"></div>
+    </div>
+
+    <div class="controls">
+      <button id="tilt-left" type="button" disabled>&#x21B6; Tilt left</button>
+      <button id="new-game" type="button" disabled>New game</button>
+      <button id="tilt-right" type="button" disabled>Tilt right &#x21B7;</button>
+    </div>
+    <p id="tilts" class="tilts"></p>
+    <p id="error" class="error" hidden></p>
+
+    <details class="rules">
+      <summary>How to play</summary>
+      <ul>
+        <li>Take turns clicking a column to drop your disc. Connect four in a row (across, down, or diagonally) to win.</li>
+        <li>Once per game, each player may <strong>tilt</strong> the board instead of dropping a disc. Every disc slides to that side, then falls back down.</li>
+        <li>A tilt can create lines for both players. If both connect four at once, it's a draw.</li>
+      </ul>
+    </details>
+  </main>
+
+  <!-- Runs ui.py, which imports the game rules from connect_four.py -->
+  <script type="py" src="./ui.py" config="./pyscript.toml"></script>
+</body>
+</html>
