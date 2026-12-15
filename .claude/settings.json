@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": ".venv/Scripts/python -m pytest -q" }]
+      }
+    ]
+  }
+}

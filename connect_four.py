@@ -75,7 +75,7 @@ class ConnectFourBoard:
 
 
      return False
-
+'''
   def tilt(self, direction):
       # Gravity shift: tilt the board 'left' or 'right'.
       # Step 1 (slide): in every row, all pieces slide to that wall, keeping their order.
@@ -93,7 +93,7 @@ class ConnectFourBoard:
           new_column = [0] * (self.rows - len(pieces)) + pieces
           for row in range(self.rows):
               self.board[row][col] = new_column[row]
-
+'''
 
 
 '''
@@ -110,7 +110,7 @@ def quick_test():
   tb.print_board()
   print(tb.check_win('yellow'))
 '''
-
+'''
 def play_terminal_game():
     """Two players take turns in the terminal until someone wins or the board fills up."""
     game = ConnectFourBoard(6, 7)
@@ -193,5 +193,6 @@ def play_terminal_game():
 
 # This only runs when you run connect_four.py directly (like the Run button in PyCharm).
 # It does NOT run when the web page imports this file, so the web UI keeps working.
-# if __name__ == "__main__":
-#     play_terminal_game()
+ if __name__ == "__main__":
+    play_terminal_game()
+'''
