@@ -1,13 +1,17 @@
 import copy
 import os
 import sys
+import time
 
 # Let the tests import ai.py and connect_four.py from the project root.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 
-from ai import CENTER_SCORE, WIN_SCORE, drop, is_terminal, score_position, undo, valid_moves
+from ai import (
+    CENTER_SCORE, WIN_SCORE, WIN_VALUE, drop, is_terminal, minimax, other,
+    pick_best_move, score_position, undo, valid_moves,
+)
 from connect_four import ConnectFourBoard
 
 RED, YELLOW = 3, 2
@@ -279,3 +283,117 @@ def test_red_and_yellow_scores_mirror():
         "..RYR..",
     ])
     assert score_position(game, 'red') == -score_position(game, 'yellow')
+
+
+# ---------- minimax / pick_best_move ----------
+# Columns in these tests are 0-based, like ai.py (column 3 is the center).
+
+def test_empty_board_picks_center():
+    assert pick_best_move(new_game(), 'yellow') == 3
+
+
+def test_takes_immediate_win():
+    game = board_from_rows([
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        "RR.....",
+        "YYY....",
+    ])
+    assert pick_best_move(game, 'yellow') == 3
+
+
+def test_blocks_opponent_immediate_win():
+    game = board_from_rows([
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        "YY.....",
+        "RRR....",
+    ])
+    assert pick_best_move(game, 'yellow') == 3
+
+
+def test_prefers_winning_over_blocking():
+    # Yellow can win in column 3, or block red's vertical three in column 6.
+    # Winning ends the game, so it must pick 3.
+    game = board_from_rows([
+        ".......",
+        ".......",
+        "......R",
+        "......R",
+        "......R",
+        "YYY....",
+    ])
+    assert pick_best_move(game, 'yellow') == 3
+
+
+def test_does_not_set_up_opponent_win():
+    # Red needs the cell in column 3, second row from the bottom. If yellow
+    # drops in column 3 now, red lands right there on top and wins.
+    game = board_from_rows([
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        "RRR...Y",
+        "YRY...Y",
+    ])
+    assert pick_best_move(game, 'yellow', depth=4) != 3
+
+
+def test_search_leaves_board_unchanged():
+    # Every drop() during the search must be undone, or the real game breaks.
+    game = board_from_rows([
+        ".......",
+        ".......",
+        ".......",
+        "...Y...",
+        "..RY...",
+        "..RYR..",
+    ])
+    before = copy.deepcopy(game.board)
+    pick_best_move(game, 'red', depth=5)
+    assert game.board == before
+
+
+def plain_minimax(game, depth, maximizing, piece):
+    """Minimax with NO pruning, used only to check that alpha-beta changes nothing."""
+    if game.check_win(piece):
+        return WIN_VALUE + depth
+    if game.check_win(other(piece)):
+        return -WIN_VALUE - depth
+    if not valid_moves(game):
+        return 0
+    if depth == 0:
+        return score_position(game, piece)
+    mover = piece if maximizing else other(piece)
+    scores = []
+    for col in valid_moves(game):
+        row = drop(game, col, mover)
+        scores.append(plain_minimax(game, depth - 1, not maximizing, piece))
+        undo(game, row, col)
+    return max(scores) if maximizing else min(scores)
+
+
+@pytest.mark.parametrize("rows", [
+    [".......", ".......", ".......", "...Y...", "..RY...", "..RYR.."],
+    [".......", ".......", ".......", ".......", "RR.....", "YYY...."],
+    [".......", ".......", "...R...", "..YY...", "..RRY..", ".YRYR.."],
+])
+def test_alpha_beta_matches_plain_minimax(rows):
+    # Pruning only skips branches that can't change the answer, so the score
+    # with a full (-inf, inf) window must equal the no-pruning score.
+    for piece in ('red', 'yellow'):
+        game = board_from_rows(rows)
+        pruned = minimax(game, 4, float('-inf'), float('inf'), True, piece)
+        plain = plain_minimax(game, 4, True, piece)
+        assert pruned == plain
+
+
+def test_depth_5_is_fast_enough():
+    start = time.perf_counter()
+    pick_best_move(new_game(), 'yellow', depth=5)
+    assert time.perf_counter() - start < 2

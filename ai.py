@@ -162,17 +162,103 @@ def score_position(game, piece_color):
     return ai_score - opponent_score
 
 
+# ---------- minimax search ----------
+
+# A real win must outweigh ANY heuristic score_position can return (a board can
+# have several WIN_SCORE windows), so terminal wins use a much bigger number.
+WIN_VALUE = WIN_SCORE * 100
+
+# Center first, then working outward. Same reason as CENTER_SCORE: middle
+# columns are usually the best moves.
+MOVE_ORDER = [3, 2, 4, 1, 5, 0, 6]
 
 
+def other(piece):
+    """Return the opponent's color: 'red' -> 'yellow' and back.
+
+    Minimax switches players at every level of the search, so this keeps
+    that flip in one readable place.
+    """
+    return 'yellow' if piece == 'red' else 'red'
 
 
+def ordered_moves(game):
+    """Return the valid 0-based columns, center columns first.
+
+    Alpha-beta can only skip a branch after it has already seen a good move,
+    so trying the likely-best moves first lets it skip far more of the tree.
+    """
+    moves = valid_moves(game)
+    return [col for col in MOVE_ORDER if col in moves]
 
 
+def minimax(game, depth, alpha, beta, maximizing, piece):
+    """Return the best score `piece` can force from this board, looking `depth` moves ahead.
+
+    On `piece`'s turn (maximizing) it takes the highest child score; on the
+    opponent's turn it takes the lowest, assuming they always reply with their
+    best move. alpha/beta are the best scores each side is already guaranteed
+    elsewhere, so a branch that can't beat them is cut off early.
+    """
+    # Check for a real win/draw before the depth limit: a finished game is
+    # worth more than any guess score_position could make about it.
+    if game.check_win(piece):
+        # + depth: a win found with more depth LEFT is a faster win, so it scores higher.
+        return WIN_VALUE + depth
+    if game.check_win(other(piece)):
+        # - depth: losing later scores higher than losing sooner, so the AI holds out.
+        return -WIN_VALUE - depth
+    if not valid_moves(game):
+        return 0
+    if depth == 0:
+        return score_position(game, piece)
+
+    if maximizing:
+        best = float('-inf')
+        for col in ordered_moves(game):
+            # Try the move in place, look deeper, then take it back:
+            # cheaper than copying the board for every branch.
+            row = drop(game, col, piece)
+            best = max(best, minimax(game, depth - 1, alpha, beta, False, piece))
+            undo(game, row, col)
+            alpha = max(alpha, best)
+            # The opponent already has a move elsewhere that holds us to beta or
+            # less, so they will never let the game reach this branch. Stop looking.
+            if alpha >= beta:
+                break
+        return best
+
+    best = float('inf')
+    for col in ordered_moves(game):
+        row = drop(game, col, other(piece))
+        best = min(best, minimax(game, depth - 1, alpha, beta, True, piece))
+        undo(game, row, col)
+        beta = min(beta, best)
+        # Mirror image: we already have a move that guarantees at least alpha,
+        # so we would never choose this branch.
+        if alpha >= beta:
+            break
+    return best
 
 
+def pick_best_move(game, piece, depth=5):
+    """Return the 0-based column the AI should play as `piece`, or None if the board is full.
 
-
-
-
-
-
+    It tries every move, scores each one with minimax, and keeps the highest.
+    The caller must add 1 before calling game.drop_piece, which counts columns from 1.
+    """
+    best_col = None
+    best_score = float('-inf')
+    alpha, beta = float('-inf'), float('inf')
+    for col in ordered_moves(game):
+        row = drop(game, col, piece)
+        # depth - 1: this drop already used one move of the look-ahead.
+        score = minimax(game, depth - 1, alpha, beta, False, piece)
+        undo(game, row, col)
+        # Strict > keeps the FIRST best move on a tie, which is the most central
+        # one, so the AI's choice is predictable and testable.
+        if score > best_score:
+            best_score, best_col = score, col
+        # Share the best score so far with later branches so they can be pruned too.
+        alpha = max(alpha, best_score)
+    return best_col
