@@ -1,11 +1,25 @@
+from ai import pick_best_move
 from connect_four import ConnectFourBoard
 
 
+def choose_ai_player():
+    """Ask for 1 or 2 players and return the AI's color, or None for two humans.
 
+    Returning a color (not just True/False) lets the game loop compare it with
+    current_player to know whose turn it is. It keeps asking until it gets 1 or 2.
+    """
+    while True:
+        choice = input("1 player (vs. AI) or 2 players? Type 1 or 2: ").strip()
+        if choice == '1':
+            # Red always goes first, so giving the AI yellow lets the human start.
+            return 'yellow'
+        if choice == '2':
+            return None
+        print("Please type 1 or 2.")
 
 
 def play_terminal_game():
-    """Two players take turns in the terminal until someone wins or the board fills up."""
+    """Play in the terminal, against the AI or a second person, until someone wins or the board fills up."""
     game = ConnectFourBoard(6, 7)
     current_player = 'red'
     tilts_left = {'red': 1, 'yellow': 1}   # each player can tilt once per game
@@ -16,6 +30,7 @@ def play_terminal_game():
     print("Type a column number from 1 to 7, or q to quit.")
     if can_tilt:
         print("Once per game you can type L or R instead, to tilt the board left or right.")
+    ai_player = choose_ai_player()
 
     while True:
         print()
@@ -24,7 +39,13 @@ def play_terminal_game():
         if can_tilt:
             print(f"Tilts left: red {tilts_left['red']}, yellow {tilts_left['yellow']}")
 
-        choice = input(f"{current_player.capitalize()}, pick a column: ").strip().lower()
+        if current_player == ai_player:
+            # Turn the AI's move into a normal choice so it goes through the same checks as a human's.
+            # +1 because ai.py counts columns from 0 but the game counts from 1.
+            choice = str(pick_best_move(game, current_player) + 1)
+            print(f"{current_player.capitalize()} (AI) plays column {choice}")
+        else:
+            choice = input(f"{current_player.capitalize()}, pick a column: ").strip().lower()
 
         # Let players quit
         if choice == 'q':
